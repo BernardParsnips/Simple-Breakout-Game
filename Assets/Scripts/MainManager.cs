@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -11,14 +12,20 @@ public class MainManager : MonoBehaviour
     public Rigidbody Ball;
 
     public Text ScoreText;
+    public Text HiScoreText;
     public GameObject GameOverText;
+
+    public string m_PlayerName;
+    private string m_HiScorePlayerName;
     
     private bool m_Started = false;
     private int m_Points;
+    private int m_HiScore;
     
     private bool m_GameOver = false;
 
-    
+    private string SavePath;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -36,6 +43,11 @@ public class MainManager : MonoBehaviour
                 brick.onDestroyed.AddListener(AddPoint);
             }
         }
+
+        // Set the save file path
+        SavePath = Application.persistentDataPath + "/savefile.json";
+        // Load Hiscores
+        LoadHiScore();
     }
 
     private void Update()
@@ -72,5 +84,49 @@ public class MainManager : MonoBehaviour
     {
         m_GameOver = true;
         GameOverText.SetActive(true);
+        SaveHiScore();
+    }
+
+    [System.Serializable]
+    class SaveData
+    {
+        public int HiScore;
+        public string PlayerName;
+    }
+
+    public void SaveHiScore()
+    {
+        if (m_Points > m_HiScore)
+        {
+            //HiScoreText.text = $"Best Score : Name : {m_Points}";
+            SaveData data = new SaveData();
+
+            data.HiScore = m_Points;
+            data.PlayerName = m_PlayerName;
+            UpdateHiScoreText(data.HiScore, data.PlayerName);
+
+            string json = JsonUtility.ToJson(data);
+            File.WriteAllText(SavePath, json);
+        }
+    }
+
+    public void LoadHiScore()
+    {
+        if (File.Exists(SavePath))
+        {
+            string json = File.ReadAllText(SavePath);
+            SaveData data = JsonUtility.FromJson<SaveData>(json);
+
+            m_HiScore = data.HiScore;
+            m_HiScorePlayerName = data.PlayerName;
+
+            //HiScoreText.text = $"Best Score : {m_PlayerName} : {m_HiScore}";
+            UpdateHiScoreText(m_HiScore, m_HiScorePlayerName);
+        }
+    }
+
+    private void UpdateHiScoreText(int hiScore, string playerName)
+    {
+        HiScoreText.text = $"Best Score : {playerName} : {hiScore}";
     }
 }
